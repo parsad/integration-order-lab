@@ -1,0 +1,248 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:validation="http://www.mulesoft.org/schema/mule/validation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core  http://www.mulesoft.org/schema/mule/core/current/mule.xsd   http://www.mulesoft.org/schema/mule/http  http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd   http://www.mulesoft.org/schema/mule/ee/core  http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd  http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd  http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
+	http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+  <http:listener-config name="Listener-config">
+    <http:listener-connection host="0.0.0.0" port="${http.port}"></http:listener-connection>
+  </http:listener-config>
+  <http:request-config name="Inventory-Request-config">
+    <http:request-connection host="${inventory.host}" port="${inventory.port}" protocol="HTTP"></http:request-connection>
+  </http:request-config>
+  <os:object-store name="Object-store"></os:object-store>
+  <flow name="submit-order">
+    <set-variable doc:id="znfpyg" doc:name="Set-originalOrder"
+        value="#[payload]" variableName="originalOrder"/>
+
+    <validation:is-true doc:id="fasirk" doc:name="check-orderId"
+        expression="#[payload.orderId != null and !isEmpty(payload.orderId)]"
+        message="orderId must be a non-empty string"/>
+
+    <validation:is-true doc:id="tuymgg" doc:name="check-itemCode"
+        expression="#[payload.itemCode != null and !isEmpty(payload.itemCode)]"
+        message="itemCode must be a non-empty string"/>
+
+    <validation:is-true doc:id="jkjxrl" doc:name="check-quantity"
+        expression="#[if (payload.quantity is Number) payload.quantity &gt; 0 and floor(payload.quantity) == payload.quantity else false]"
+        message="quantity must be a positive integer"/>
+
+    <os:retrieve doc:id="jxmwva" doc:name="Retrieve"
+        key="#[vars.originalOrder.orderId]"
+        objectStore="processed-orders-store"
+        target="storedOrder">
+        <os:default-value><![CDATA[#[{}]]]></os:default-value>
+    </os:retrieve>
+
+    <choice doc:name="Choice-decide duplicate storedOrder" doc:id="jvwmgk">
+        <when doc:name="When" expression="#[!isEmpty(vars.storedOrder)]">
+            <logger level="INFO" doc:name="Existing order found"
+                message="Existing order found"/>
+        <choice doc:name="Choice- decide-the same item quantity" doc:id="umkald">
+            
+        <when doc:name="When" expression="#[vars.storedOrder.request.itemCode == vars.originalOrder.itemCode   and vars.storedOrder.request.quantity == vars.originalOrder.quantity]">
+            <ee:transform doc:name="Transform Message" doc:id="iehnai" >
+              <ee:message >
+                <ee:set-payload doc:name="Set payload" doc:id="lrizsl" ><![CDATA[%dw 2.0
+output application/json
+---
+vars.storedOrder.response]]></ee:set-payload>
+              </ee:message>
+            </ee:transform></when>
+          <otherwise>
+            <set-variable doc:name="Set variable" doc:id="ivytqr" variableName="httpStatus" value="#[409]"/>
+            <ee:transform doc:name="Transform Message" doc:id="kkccbc" >
+              <ee:message >
+                <ee:set-payload doc:name="Set payload" doc:id="wrynkp" ><![CDATA[%dw 2.0
+output application/json
+---
+{
+    orderId: vars.originalOrder.orderId,
+    code: "ORDER_ID_CONFLICT",
+    message: "This orderId has already been processed with different request details."
+}]]></ee:set-payload>
+              </ee:message>
+            </ee:transform>
+          </otherwise></choice>
+        </when>
+
+        <otherwise>
+            <logger doc:name="Logger" level="INFO" message='#[%dw 2.0
+output application/json
+---
+"ORDER_RECEIVED | orderId=" ++ vars.originalOrder.orderId]'/>
+
+            <flow-ref doc:name="Flow-ref-to-inventory-request"
+                name="to-inventory-request"/>
+
+            <logger doc:name="Logger" level="INFO" message='#[%dw 2.0
+output application/json
+---
+"INVENTORY_REQUEST_MAPPED | orderId=" ++ vars.originalOrder.orderId]'/>
+
+            <try doc:id="bnchpt" doc:name="Try">
+                <flow-ref name="check-inventory"/>
+
+                <logger doc:name="Logger" level="INFO" message='#[%dw 2.0
+output application/json
+---
+"INVENTORY_CHECK_COMPLETED | orderId=" ++ vars.originalOrder.orderId]'/>
+
+                <error-handler>
+                    <on-error-propagate type="HTTP:CONNECTIVITY">
+                        <logger doc:name="Logger" level="ERROR"
+                            message='#[output text/plain ---
+"INVENTORY_CALL_FAILED | orderId="
+++ vars.originalOrder.orderId
+++ " | error=" ++ error.description]'/>
+                    </on-error-propagate>
+                </error-handler>
+            </try>
+
+            <flow-ref name="decide-order"/>
+
+            <logger level="INFO" message='#[%dw 2.0
+output application/json
+---
+"ORDER_DECIDED | orderId=" ++ vars.originalOrder.orderId]' doc:name="Log-order-decide"/>
+        <os:store doc:name="Store-id" doc:id="qtjdqb" key="#[vars.originalOrder.orderId]" objectStore="processed-orders-store">
+          <os:value><![CDATA[#[output application/java
+---
+{
+    request: {
+        itemCode: vars.originalOrder.itemCode,
+        quantity: vars.originalOrder.quantity
+    },
+    response: payload
+}]]]></os:value>
+        </os:store>
+        </otherwise>
+    </choice>
+
+    <error-handler>
+        <on-error-propagate doc:name="On-error-propagate"
+            type="HTTP:CONNECTIVITY">
+            <set-variable doc:id="vtzwev" doc:name="Set variable"
+                value="#[503]" variableName="httpStatus"/>
+            <ee:transform doc:id="jtqorf" doc:name="Transform Message">
+                <ee:message>
+                    <ee:set-payload doc:id="sunbnf" doc:name="Set payload"><![CDATA[%dw 2.0
+output application/json
+---
+{
+    orderId: vars.originalOrder.orderId,
+    code: "INVENTORY_UNAVAILABLE",
+    message: "Unable to check stock. Please try again later."
+}]]></ee:set-payload>
+                </ee:message>
+            </ee:transform>
+        </on-error-propagate>
+
+        <on-error-propagate doc:name="On-error-propagate"
+            type="VALIDATION:INVALID_BOOLEAN">
+            <set-variable doc:id="vtzopv" doc:name="Set variable"
+                value="#[400]" variableName="httpStatus"/>
+
+            <ee:transform doc:id="jtmmrf" doc:name="Transform Message">
+                <ee:message>
+                    <ee:set-payload doc:id="suvvnf" doc:name="Set payload"><![CDATA[%dw 2.0
+output application/json
+---
+{
+    orderId: vars.originalOrder.orderId default null,
+    code: "INVALID_ORDER",
+    message: error.description
+}]]></ee:set-payload>
+                </ee:message>
+            </ee:transform>
+        </on-error-propagate>
+    </error-handler>
+</flow>
+  <sub-flow name="to-inventory-request">
+    <ee:transform doc:id="azvorn" doc:name="Transform Message">
+      <ee:message>
+        <ee:set-payload doc:id="hrjgrl" doc:name="Set payload"><![CDATA[%dw 2.0
+output application/json
+---
+{
+  "order_reference": payload.orderId,
+  "sku": payload.itemCode,
+  "requested_units": payload.quantity
+}]]></ee:set-payload>
+      </ee:message>
+    </ee:transform>
+  </sub-flow>
+  <sub-flow name="check-inventory">
+    <until-successful doc:id="pzqhjm" doc:name="Until successful" maxRetries="3" millisBetweenRetries="10000">
+      <http:request config-ref="Inventory-Request-config" doc:name="Request-inventory" method="GET" path="/inventory" responseTimeout="${inventory.timeout}">
+        <http:query-params><![CDATA[#[{
+            sku: payload.sku
+        }]]]></http:query-params>
+      </http:request>
+    </until-successful>
+  </sub-flow>
+  <sub-flow name="decide-order">
+    <choice doc:id="vqcrpi" doc:name="Choice">
+      <when doc:name="When" expression="#[(payload.availableQuantity >= vars.originalOrder.quantity) ]">
+        <ee:transform doc:id="vtdgqi" doc:name="Transform Message">
+          <ee:message>
+            <ee:set-payload doc:id="jnjaoi" doc:name="Set payload"><![CDATA[%dw 2.0
+output application/json
+---
+{
+  "orderId": vars.originalOrder.orderId,
+  "itemCode": vars.originalOrder.itemCode,
+  "requestedQuantity": vars.originalOrder.quantity,
+  "availableQuantity": payload.availableQuantity,
+  "status": "CONFIRMED",
+  "reason": "Stock available" 
+}]]></ee:set-payload>
+          </ee:message>
+        </ee:transform>
+      </when>
+      <otherwise>
+        <ee:transform doc:id="hmvobn" doc:name="Transform Message">
+          <ee:message>
+            <ee:set-payload doc:id="upatzi" doc:name="Set payload"><![CDATA[%dw 2.0
+output application/json
+---
+{
+  "orderId": vars.originalOrder.orderId,
+  "itemCode": vars.originalOrder.itemCode,
+  "requestedQuantity": vars.originalOrder.quantity,
+  "availableQuantity": payload.availableQuantity,
+  "status": "REJECTED",
+  "reason": "Insufficient stock"
+}]]></ee:set-payload>
+          </ee:message>
+        </ee:transform>
+      </otherwise>
+    </choice>
+  </sub-flow>
+  <flow name="preview-order">
+    <http:listener allowedMethods="POST" config-ref="Listener-config" doc:id="uxsezq" doc:name="Listener" path="/orders/preview"></http:listener>
+    <ee:transform doc:id="zniuvz" doc:name="Transform Message">
+      <ee:message>
+        <ee:set-payload doc:id="mhwkdv" doc:name="Set payload"><![CDATA[%dw 2.0
+output application/json
+
+// Filter out items with quantity 0 and map the remaining items
+var validItems = (payload.items default [])
+    filter ((item) -> item.quantity > 0)
+    map ((item) -> {
+        sku: item.itemCode,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        lineTotal: item.quantity * item.unitPrice
+    })
+---
+{
+    orderId: payload.orderId,
+    currency: payload.currency default "AUD",
+    items: validItems,
+    lineCount: sizeOf(validItems),
+    totalQuantity: sum(validItems.quantity default []),
+    orderTotal: sum(validItems.lineTotal default [])
+}]]></ee:set-payload>
+      </ee:message>
+    </ee:transform>
+    <logger doc:id="twsurw" doc:name="Logger" message="preview completed!"></logger>
+  </flow>
+</mule>

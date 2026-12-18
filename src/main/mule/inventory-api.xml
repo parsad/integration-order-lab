@@ -1,0 +1,21 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd     http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd  http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+  <http:listener-config name="Listener-config-8082">
+    <http:listener-connection port="8082" host="0.0.0.0"></http:listener-connection>
+  </http:listener-config>
+  <flow name="inventory-api">
+    <http:listener allowedMethods="GET" doc:id="brrztn" doc:name="Listener" outputMimeType="application/json; sku=value" path="/inventory" config-ref="Listener-config-8082">
+      <reconnect></reconnect>
+    </http:listener>
+    <ee:transform doc:name="Transform Message" doc:id="sltcut" >
+      <ee:message >
+        <ee:set-payload doc:name="Set payload" doc:id="fkuhvw" ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  "sku": attributes.queryParams.sku,
+  "availableQuantity": if (attributes.queryParams.sku == "W-100") 5 else 0
+}]]></ee:set-payload>
+      </ee:message>
+    </ee:transform>
+  </flow>
+</mule>

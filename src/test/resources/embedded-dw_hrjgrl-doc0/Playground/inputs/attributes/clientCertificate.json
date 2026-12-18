@@ -1,0 +1,75 @@
+{
+  "basicConstraints": 56,
+  "criticalExtensionOIDs": [
+    "risus",
+    "aliquam"
+  ],
+  "extendedKeyUsage": [
+    "nunc",
+    "eget",
+    "dui"
+  ],
+  "extensions": [
+    {
+      "criticality": false,
+      "oid": "vitae"
+    }
+  ],
+  "issuerAlternativeNames": [
+    {
+      "name": "Burton",
+      "type": 29
+    }
+  ],
+  "issuerDN": {
+    "commonName": "Nunc",
+    "name": "Amberly"
+  },
+  "issuerUniqueID": [
+    false,
+    false,
+    true
+  ],
+  "issuerX500Principal": {
+    "name": "Ahmed"
+  },
+  "keyUsage": [
+    true,
+    true
+  ],
+  "name": "Andrea",
+  "nonCriticalExtensionOIDs": [
+    "Aliquam",
+    "elit",
+    "adipiscing"
+  ],
+  "notAfter": "2025-02-14",
+  "notBefore": "2023-07-23",
+  "publicKey": {
+    "algorithm": "lectus",
+    "modulus": 6,
+    "params": 83,
+    "publicKey": "lorem"
+  },
+  "serialNumber": 60,
+  "serialNumberObject": {
+    "serialNumber": 82
+  },
+  "sigAlgName": "sodales",
+  "sigAlgOID": "sodales",
+  "subjectAlternativeNames": [
+    {
+      "name": "Damion",
+      "type": 12
+    }
+  ],
+  "subjectDN": {
+    "commonName": "Lorem",
+    "name": "Adolfo"
+  },
+  "subjectX500Principal": {
+    "name": "Allena"
+  },
+  "type": "nibh",
+  "version": 88
+}

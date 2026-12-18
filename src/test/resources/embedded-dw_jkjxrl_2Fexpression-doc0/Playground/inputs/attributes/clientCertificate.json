@@ -1,0 +1,73 @@
+{
+  "basicConstraints": 47,
+  "criticalExtensionOIDs": [
+    "mi",
+    "nunc"
+  ],
+  "extendedKeyUsage": [
+    "Pellentesque",
+    "lectus"
+  ],
+  "extensions": [
+    {
+      "criticality": false,
+      "oid": "sodales"
+    }
+  ],
+  "issuerAlternativeNames": [
+    {
+      "name": "Alycia",
+      "type": 34
+    }
+  ],
+  "issuerDN": {
+    "commonName": "tempor",
+    "name": "Bryon"
+  },
+  "issuerUniqueID": [
+    true,
+    true
+  ],
+  "issuerX500Principal": {
+    "name": "Clayton"
+  },
+  "keyUsage": [
+    true,
+    true,
+    false
+  ],
+  "name": "Alfonzo",
+  "nonCriticalExtensionOIDs": [
+    "amet",
+    "dui"
+  ],
+  "notAfter": "2021-12-28",
+  "notBefore": "2026-08-05",
+  "publicKey": {
+    "algorithm": "sodales",
+    "modulus": 9,
+    "params": 53,
+    "publicKey": "Pellentesque"
+  },
+  "serialNumber": 96,
+  "serialNumberObject": {
+    "serialNumber": 3
+  },
+  "sigAlgName": "dolor",
+  "sigAlgOID": "felis",
+  "subjectAlternativeNames": [
+    {
+      "name": "Alexia",
+      "type": 38
+    }
+  ],
+  "subjectDN": {
+    "commonName": "ut",
+    "name": "Dante"
+  },
+  "subjectX500Principal": {
+    "name": "Dante"
+  },
+  "type": "nunc",
+  "version": 80
+}

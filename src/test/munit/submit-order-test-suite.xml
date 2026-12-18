@@ -1,0 +1,238 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd     http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd  http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd  http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+    <munit:test name="submit-order-confirms-when-stock-is-sufficient">
+        <munit:behavior>
+            <munit-tools:mock-when doc:id="tcvpjk" doc:name="Mock-check-inventory" processor="http:request">
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/json" value='#[output application/json
+---
+{     sku: "W-100",     availableQuantity: 5 }]'></munit-tools:payload>
+                    <munit-tools:attributes value="#[{}]"></munit-tools:attributes>
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock-retrieve" doc:id="mcfcst" processor="os:retrieve">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:id" whereValue="jxmwva"/>
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload value="#[null]"/>
+                </munit-tools:then-return>        
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock-store-id" doc:id="ktwfge" processor="os:store">
+                <munit-tools:with-attributes>
+                <munit-tools:with-attribute
+                attributeName="objectStore"
+                whereValue="processed-orders-store"/>
+                    </munit-tools:with-attributes>
+                <munit-tools:then-return/>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <munit:set-event doc:id="upjqhd" doc:name="Set event">
+                <munit:payload mediaType="application/json" value='#[output application/json
+---
+{
+    orderId: "ORD-1020",
+    itemCode: "W-100",
+    quantity: 2
+}]'></munit:payload>
+            </munit:set-event>
+            <flow-ref doc:name="Flow-ref" name="submit-order"></flow-ref>
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that doc:id="napoov" doc:name="Assert that" expression="#[payload.status]" is="#[MunitTools::equalTo(&quot;CONFIRMED&quot;)]" message="Order should be confirmed when stock is sufficient"></munit-tools:assert-that>
+        </munit:validation>
+    </munit:test>
+    <munit:config ignore="false" name="submit-order-test-suite.xml"></munit:config>
+    <munit:test name="submit-order-rejects-when-stock-is-insufficient">
+<munit:behavior>
+    <munit-tools:mock-when doc:name="Mock-check-inventory" doc:id="htnckq" processor="http:request">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[output application/json
+---
+{     sku: "W-100",     availableQuantity: 1 }]' mediaType="application/json"/>
+                    <munit-tools:attributes value="#[{}]"/>            
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+</munit:behavior>
+<munit:execution>
+    <munit:set-event doc:name="Set event" doc:id="mwobyo">
+                <munit:payload value='#[output application/json
+---
+{
+    orderId: "ORD-1020",
+    itemCode: "W-100",
+    quantity: 2
+}]' mediaType="application/json"/>
+            </munit:set-event>
+            <flow-ref doc:name="Flow-ref" name="submit-order"/>
+</munit:execution>
+<munit:validation>
+    <munit-tools:assert-that doc:name="Assert that" doc:id="ptocsb" expression='#[payload.status]' is="#[MunitTools::equalTo(&quot;REJECTED&quot;)]"/>
+</munit:validation></munit:test>
+<munit:test name="submit-order-rejects-invalid-quantity" expectedErrorType="VALIDATION:INVALID_BOOLEAN">
+
+<munit:execution>
+    <munit:set-event doc:name="Set event" doc:id="mwdobyo">
+                <munit:payload value='#[output application/json
+---
+{
+    orderId: "ORD-1020",
+    itemCode: "W-100",
+    quantity: 0
+}]' mediaType="application/json"/>
+            </munit:set-event>
+            <flow-ref doc:name="Flow-ref" name="submit-order"/>
+</munit:execution></munit:test>
+<munit:test name="submit-order-propagates-inventory-connectivity-error" expectedErrorType="HTTP:CONNECTIVITY">
+        <munit:behavior>
+            <munit-tools:mock-when doc:id="tcvdpjk" doc:name="Mock-check-inventory" processor="http:request">
+                <munit-tools:then-return>
+                    <munit-tools:payload mediaType="application/json" value='#[output application/json
+---
+{ sku: "W-100",     availableQuantity: 2 }]'></munit-tools:payload>
+                    <munit-tools:attributes value="#[{}]"></munit-tools:attributes>
+                    <munit-tools:error typeId="HTTP:CONNECTIVITY"/>            
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock-retrieve" doc:id="mcfcst" processor="os:retrieve">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:id" whereValue="jxmwva"/>
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:payload value="#[null]"/>
+                </munit-tools:then-return>        
+            </munit-tools:mock-when>
+            <munit-tools:mock-when doc:name="Mock-store-id" doc:id="ktwfge" processor="os:store">
+                <munit-tools:with-attributes>
+                <munit-tools:with-attribute
+                attributeName="objectStore"
+                whereValue="processed-orders-store"/>
+                    </munit-tools:with-attributes>
+                <munit-tools:then-return/>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <munit:set-event doc:id="upjsqhd" doc:name="Set event">
+                <munit:payload mediaType="application/json" value='#[output application/json
+---
+{
+    orderId: "ORD-1020",
+    itemCode: "W-100",
+    quantity: 2
+}]'></munit:payload>
+            </munit:set-event>
+            <flow-ref doc:name="Flow-ref" name="submit-order"></flow-ref>
+        </munit:execution>
+    </munit:test>
+  <munit:test name="submit-order-replays-identical-order-without-checking-inventory" description="Processes a new order when its orderId is in Object Store" ignore="false">
+<munit:behavior>
+    <munit-tools:mock-when doc:name="Mock-retrieve" doc:id="dgywio" processor="os:retrieve">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="objectStore" whereValue="processed-orders-store"/>
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:variables>
+    <munit-tools:variable
+        key="storedOrder"
+        value="#[{
+            request: {
+                orderId: 'ORD-1020',
+                itemCode: 'W-100',
+                quantity: 2
+            },
+            response: {
+                orderId: 'ORD-1020',
+                status: 'CONFIRMED'
+            }
+        }]"/>
+</munit-tools:variables>
+                </munit-tools:then-return>        
+            </munit-tools:mock-when>
+</munit:behavior>
+<munit:execution>
+  
+      <munit:set-event doc:id="thwcqu" doc:name="Set event">
+                      <munit:payload mediaType="application/json" value='#[output application/json
+      ---
+      {
+          orderId: "ORD-1020",
+          itemCode: "W-100",
+          quantity: 2
+      }]'></munit:payload>
+                  </munit:set-event>
+      <flow-ref doc:name="Flow-ref" name="submit-order"></flow-ref>
+</munit:execution>
+<munit:validation>
+    <munit-tools:verify-call doc:name="Verify call -Existing order found-log" doc:id="yidmqh" processor="mule:logger" times="1">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Existing order found"/>
+                    <munit-tools:with-attribute attributeName="message" whereValue="Existing order found"/>
+                </munit-tools:with-attributes>
+            </munit-tools:verify-call>
+            <munit-tools:verify-call doc:name="Verify call" doc:id="qxtfolc" processor="http:request" times="0">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Request-inventory"/>
+                </munit-tools:with-attributes>
+            </munit-tools:verify-call>
+            <munit-tools:assert-that doc:name="Assert that Identical Order Returns Stored Response" doc:id="pihkuv" expression="#[payload]" is="#[MunitTools::equalTo({orderId: 'ORD-1020', status: 'CONFIRMED'})]" message='#["An identical order should return the stored response"]'/>
+</munit:validation></munit:test>
+
+<munit:test name="submit-order-rejects-same-id-with-different-quantity" description="Processes a new order when its orderId is in Object Store and return 409" ignore="false" timeOut="10000000">
+<munit:behavior>
+    <munit-tools:mock-when doc:name="Mock-retrieve" doc:id="dgylwio" processor="os:retrieve">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="objectStore" whereValue="processed-orders-store"/>
+                </munit-tools:with-attributes>
+                <munit-tools:then-return>
+                    <munit-tools:variables>
+    <munit-tools:variable
+        key="storedOrder"
+        value="#[{
+            request: {
+                orderId: 'ORD-1020',
+                itemCode: 'W-100',
+                quantity: 2
+            },
+            response: {
+                orderId: 'ORD-1020',
+                status: 'CONFIRMED'
+            }
+        }]"/>
+</munit-tools:variables>
+                </munit-tools:then-return>        
+            </munit-tools:mock-when>
+</munit:behavior>
+<munit:execution>
+  
+      <munit:set-event doc:id="thwucqu" doc:name="Set event">
+                      <munit:payload mediaType="application/json" value='#[output application/json
+      ---
+      {
+          orderId: "ORD-1020",
+          itemCode: "W-100",
+          quantity: 3
+      }]'></munit:payload>
+                  </munit:set-event>
+      <flow-ref doc:name="Flow-ref" name="submit-order"></flow-ref>
+</munit:execution>
+<munit:validation>
+    <munit-tools:verify-call doc:name="Verify call -Existing order found-log" doc:id="yidlmqh" processor="mule:logger" times="1">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Existing order found"/>
+                    <munit-tools:with-attribute attributeName="message" whereValue="Existing order found"/>
+                </munit-tools:with-attributes>
+            </munit-tools:verify-call>
+            <munit-tools:verify-call doc:name="Verify-skip-inventory-request" doc:id="qxtflc" processor="http:request" times="0">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="doc:name" whereValue="Request-inventory"/>
+                </munit-tools:with-attributes>
+            </munit-tools:verify-call>
+            <munit-tools:assert-that doc:name="Assert-httpStatus" doc:id="fakiej" expression="#[vars.httpStatus]" is='#[MunitTools::equalTo(409)]'/>
+            <munit-tools:assert-that
+    doc:name="Assert That - Order ID Conflict Code"
+    expression="#[payload.code]"
+    is="#[MunitTools::equalTo('ORDER_ID_CONFLICT')]"
+    message="The same order ID with a different quantity should return ORDER_ID_CONFLICT"/>
+</munit:validation></munit:test>
+
+</mule>

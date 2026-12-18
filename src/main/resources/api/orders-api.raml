@@ -1,0 +1,76 @@
+#%RAML 1.0
+title: Order API
+version: v1
+mediaType: application/json
+
+/orders:
+  post:
+    description: Check inventory and return an order decision.
+    body:
+      application/json:
+        type: object
+        properties:
+          orderId:
+            type: string
+            minLength: 1
+          itemCode:
+            type: string
+            minLength: 1
+          quantity:
+            type: integer
+            minimum: 1
+        example:
+          orderId: ORD-1020
+          itemCode: W-100
+          quantity: 2
+
+    responses:
+      200:
+        description: Inventory checked successfully; order confirmed or rejected.
+        body:
+          application/json:
+            type: object
+            properties:
+              orderId: string
+              itemCode: string
+              requestedQuantity: integer
+              availableQuantity: integer
+              status:
+                type: string
+                enum: [CONFIRMED, REJECTED]
+              reason: string
+            example:
+              orderId: ORD-1020
+              itemCode: W-100
+              requestedQuantity: 2
+              availableQuantity: 5
+              status: CONFIRMED
+              reason: Stock available
+
+      400:
+        description: Invalid order input.
+        body:
+          application/json:
+            type: object
+            properties:
+              orderId: string | nil
+              code: string
+              message: string
+            example:
+              orderId: ORD-1020
+              code: INVALID_ORDER
+              message: quantity must be a positive integer
+
+      503:
+        description: Inventory service is unavailable.
+        body:
+          application/json:
+            type: object
+            properties:
+              orderId: string
+              code: string
+              message: string
+            example:
+              orderId: ORD-1020
+              code: INVENTORY_UNAVAILABLE
+              message: Unable to check stock. Please try again later.

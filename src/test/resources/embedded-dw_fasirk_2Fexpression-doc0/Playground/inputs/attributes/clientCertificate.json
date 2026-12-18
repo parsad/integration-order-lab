@@ -1,0 +1,75 @@
+{
+  "basicConstraints": 79,
+  "criticalExtensionOIDs": [
+    "pretium",
+    "erat",
+    "sit"
+  ],
+  "extendedKeyUsage": [
+    "Pellentesque",
+    "nibh"
+  ],
+  "extensions": [
+    {
+      "criticality": true,
+      "oid": "tincidunt"
+    }
+  ],
+  "issuerAlternativeNames": [
+    {
+      "name": "Agnes",
+      "type": 82
+    }
+  ],
+  "issuerDN": {
+    "commonName": "sit",
+    "name": "Aliza"
+  },
+  "issuerUniqueID": [
+    false,
+    true,
+    true
+  ],
+  "issuerX500Principal": {
+    "name": "Alisha"
+  },
+  "keyUsage": [
+    false,
+    false,
+    false
+  ],
+  "name": "Akiko",
+  "nonCriticalExtensionOIDs": [
+    "ipsum",
+    "Pellentesque"
+  ],
+  "notAfter": "2022-11-13",
+  "notBefore": "2024-09-15",
+  "publicKey": {
+    "algorithm": "pulvinar",
+    "modulus": 11,
+    "params": 27,
+    "publicKey": "venenatis"
+  },
+  "serialNumber": 56,
+  "serialNumberObject": {
+    "serialNumber": 10
+  },
+  "sigAlgName": "libero",
+  "sigAlgOID": "nisi",
+  "subjectAlternativeNames": [
+    {
+      "name": "Carey",
+      "type": 3
+    }
+  ],
+  "subjectDN": {
+    "commonName": "pulvinar",
+    "name": "Abdul"
+  },
+  "subjectX500Principal": {
+    "name": "Anabel"
+  },
+  "type": "dictum",
+  "version": 88
+}

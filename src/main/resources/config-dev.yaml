@@ -1,0 +1,7 @@
+http:
+  port: "8081"
+
+inventory:
+  host: "localhost"
+  port: "8082"
+  timeout: "3000"
